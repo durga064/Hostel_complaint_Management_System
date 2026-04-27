@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+  <title>Smart Welfare Hostel Grievance & Monitoring System</title>
+  <meta name="description" content="A smart mobile app for hostel students to report grievances and for authorities to monitor and resolve issues efficiently.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- ==================== TOAST ==================== -->
+<div id="toast" class="toast info"></div>
+
+<!-- ==================== SUCCESS MODAL ==================== -->
+<div id="success-modal" class="modal-overlay">
+  <div class="modal-content">
+    <div class="success-icon">✔</div>
+    <h3 id="modal-title">Success!</h3>
+    <p id="modal-message">Your complaint has been registered.</p>
+    <button class="btn btn-primary" onclick="closeModal()">Done</button>
+  </div>
+</div>
+
+<!-- ==================== 1. SPLASH SCREEN ==================== -->
+<div id="splash" class="screen active">
+  <div class="logo-wrap">
+    <span class="logo-icon">🛡️</span>
+  </div>
+  <h1>Smart Welfare Hostel<br>Grievance System</h1>
+  <p class="tagline">Voice for Better Living</p>
+  <div class="loader"></div>
+</div>
+
+<!-- ==================== 2. LOGIN SCREEN ==================== -->
+<div id="login" class="screen">
+  <div class="login-header">
+    <h1>Welcome Back</h1>
+    <p>Sign in to continue</p>
+  </div>
+  <div class="login-body">
+    <div class="tab-switch">
+      <button class="active" onclick="switchLoginTab('student')">🎓 Student</button>
+      <button onclick="switchLoginTab('admin')">🔑 Admin</button>
+    </div>
+    <form onsubmit="handleLogin(event)">
+      <div id="student-fields">
+        <div class="form-group">
+          <label>Student ID / Phone Number</label>
+          <input type="text" class="form-input" placeholder="e.g. STU2026001 or 9876543210" value="STU2026001">
+        </div>
+        <div class="form-group">
+          <label>Email Address</label>
+          <input type="email" class="form-input" placeholder="student@hostel.edu" value="student@hostel.edu">
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" class="form-input" placeholder="Enter your password" value="password123">
+        </div>
+      </div>
+      <div id="admin-fields" style="display:none">
+        <div class="form-group">
+          <label>Admin ID</label>
+          <input type="text" class="form-input" placeholder="e.g. ADM001" value="ADM001">
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" class="form-input" placeholder="Enter admin password" value="admin123">
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary" style="margin-top:8px">Sign In →</button>
+      <div class="divider">or</div>
+      <button type="button" class="btn btn-outline" onclick="handleLogin(event)">Continue as Guest</button>
+    </form>
+  </div>
+</div>
+
+<!-- ==================== 3. STUDENT DASHBOARD ==================== -->
+<div id="student-dashboard" class="screen">
+  <div class="dashboard-header">
+    <p class="greeting">Good Morning 👋</p>
+    <h1>Ravi Kumar</h1>
+  </div>
+  <div class="quick-actions">
+    <div class="action-card" onclick="showScreen('register-complaint')">
+      <div class="icon blue">📝</div>
+      <span>Register<br>Complaint</span>
+    </div>
+    <div class="action-card" onclick="showScreen('track-complaint')">
+      <div class="icon green">📋</div>
+      <span>Track<br>Complaint</span>
+    </div>
+    <div class="action-card" onclick="showScreen('emergency')">
+      <div class="icon red">🚨</div>
+      <span>Emergency<br>Report</span>
+    </div>
+  </div>
+  <div class="section-title">
+    <span>Recent Complaints</span>
+    <span class="see-all" onclick="showScreen('track-complaint')">See All →</span>
+  </div>
+  <div class="complaint-list" id="recent-complaints"></div>
+</div>
+
+<!-- ==================== 4. COMPLAINT REGISTRATION ==================== -->
+<div id="register-complaint" class="screen">
+  <div class="topbar">
+    <button class="back-btn" onclick="showScreen('student-dashboard')">←</button>
+    <h2>Register Complaint</h2>
+  </div>
+  <form id="complaint-form" class="form-screen" onsubmit="submitComplaint(event)">
+    <!-- Anonymous Toggle -->
+    <div class="anon-toggle" style="margin-top:20px">
+      <div class="anon-info">
+        <strong>🎭 Submit Anonymously</strong>
+        <small>Your identity will be hidden from authorities</small>
+      </div>
+      <div id="anon-toggle" class="toggle" onclick="toggleAnonymous()"></div>
+    </div>
+
+    <div class="form-group">
+      <label>Category *</label>
+      <select id="comp-category" class="select-input" required>
+        <option value="">Select a category</option>
+        <option value="food">🍽️ Food Quality</option>
+        <option value="sanitation">🧹 Sanitation</option>
+        <option value="water">💧 Water Supply</option>
+        <option value="electricity">⚡ Electricity</option>
+        <option value="infra">🏗️ Infrastructure</option>
+        <option value="security">🔒 Security</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>Description *</label>
+      <textarea id="comp-desc" class="textarea-input" placeholder="Describe the issue in detail..." required></textarea>
+    </div>
+
+    <div class="form-group">
+      <label>Photo Evidence</label>
+      <div class="photo-upload" onclick="triggerPhotoUpload()">
+        <div class="upload-icon">📷</div>
+        <p>Tap to upload photo proof</p>
+        <small>Camera or Gallery • Max 5MB</small>
+      </div>
+      <input type="file" id="photo-input" accept="image/*" style="display:none;" onchange="handlePhotoChange(event)">
+<div id="photo-preview" class="photo-preview">
+        <img id="photo-preview-img" src="" alt="Photo preview">
+        <div class="remove-photo" onclick="event.stopPropagation();removePhoto()">✕</div>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Hostel Block / Location *</label>
+      <select id="comp-block" class="select-input" required>
+        <option value="">Select location</option>
+        <option value="Block A">Block A — Boys Hostel 1</option>
+        <option value="Block B">Block B — Boys Hostel 2</option>
+        <option value="Block C">Block C — Girls Hostel 1</option>
+        <option value="Block D">Block D — Girls Hostel 2</option>
+        <option value="Mess Hall">Mess Hall</option>
+        <option value="Common Area">Common Area</option>
+      </select>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Submit Complaint →</button>
+  </form>
+</div>
+
+<!-- ==================== 5. TRACKING SCREEN ==================== -->
+<div id="track-complaint" class="screen">
+  <div class="topbar">
+    <button class="back-btn" onclick="showScreen('student-dashboard')">←</button>
+    <h2>Track Complaints</h2>
+  </div>
+  <div class="complaint-list" id="tracking-list" style="padding-top:16px"></div>
+</div>
+
+<!-- ==================== COMPLAINT TIMELINE ==================== -->
+<div id="complaint-timeline" class="screen">
+  <div class="topbar">
+    <button class="back-btn" onclick="showScreen('track-complaint')">←</button>
+    <h2>Complaint Progress</h2>
+  </div>
+  <div style="padding:20px">
+    <div style="background:var(--surface);border-radius:var(--radius);padding:16px;margin-bottom:20px;box-shadow:var(--shadow)">
+      <p style="font-size:12px;color:var(--blue);font-weight:700" id="timeline-id"></p>
+      <h3 style="font-size:16px;margin-top:4px" id="timeline-title"></h3>
+    </div>
+  </div>
+  <div class="timeline" id="timeline-content"></div>
+</div>
+
+<!-- ==================== 6. EMERGENCY SCREEN ==================== -->
+<div id="emergency" class="screen">
+  <div class="topbar">
+    <button class="back-btn" onclick="showScreen('student-dashboard')">←</button>
+    <h2>Emergency Report</h2>
+  </div>
+  <div class="emergency-banner">
+    <div class="em-icon">🚨</div>
+    <h3>Report an Emergency</h3>
+    <p>These reports are flagged as HIGH PRIORITY and sent to authorities immediately.</p>
+  </div>
+  <div class="emergency-cards">
+    <div class="em-card" onclick="submitEmergency('medical')">
+      <div class="em-card-icon">🏥</div>
+      <div class="em-card-info">
+        <h3>Medical Emergency</h3>
+        <p>Health issues, injuries, or medical assistance needed</p>
+      </div>
+    </div>
+    <div class="em-card" onclick="submitEmergency('harassment')">
+      <div class="em-card-icon">🚫</div>
+      <div class="em-card-info">
+        <h3>Harassment</h3>
+        <p>Report any form of harassment or bullying</p>
+      </div>
+    </div>
+    <div class="em-card" onclick="submitEmergency('safety')">
+      <div class="em-card-icon">⚠️</div>
+      <div class="em-card-info">
+        <h3>Safety Risk</h3>
+        <p>Fire, structural damage, or any safety hazard</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 8. ADMIN DASHBOARD ==================== -->
+<div id="admin-dashboard" class="screen">
+  <div class="admin-header">
+    <p class="greeting">Welcome, Admin 👋</p>
+    <h1>Dashboard</h1>
+  </div>
+  <div class="stat-cards">
+    <div class="stat-card">
+      <div class="stat-num blue" id="stat-total">5</div>
+      <div class="stat-label">Total</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num orange" id="stat-pending">4</div>
+      <div class="stat-label">Pending</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num green" id="stat-resolved">1</div>
+      <div class="stat-label">Resolved</div>
+    </div>
+  </div>
+  <div class="filter-bar">
+    <span class="filter-chip active" onclick="setAdminFilter('all')">All</span>
+    <span class="filter-chip" onclick="setAdminFilter('high')">🔴 High Priority</span>
+    <span class="filter-chip" onclick="setAdminFilter('food')">🍽️ Food</span>
+    <span class="filter-chip" onclick="setAdminFilter('water')">💧 Water</span>
+    <span class="filter-chip" onclick="setAdminFilter('sanitation')">🧹 Sanitation</span>
+    <span class="filter-chip" onclick="setAdminFilter('electricity')">⚡ Electric</span>
+    <span class="filter-chip" onclick="setAdminFilter('security')">🔒 Security</span>
+  </div>
+  <div class="section-title"><span>All Complaints</span></div>
+  <div id="admin-complaints-list" style="padding-bottom:100px"></div>
+</div>
+
+<!-- ==================== 9. ADMIN COMPLAINT DETAIL ==================== -->
+<div id="admin-detail" class="screen">
+  <div class="topbar">
+    <button class="back-btn" onclick="showScreen('admin-dashboard');renderAdminDashboard()">←</button>
+    <h2>Complaint Detail</h2>
+  </div>
+  <div class="detail-screen" id="admin-detail-content">
+    <!-- Simulated photo -->
+    <img class="detail-photo" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='200'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' style='stop-color:%231565C0'/%3E%3Cstop offset='100%25' style='stop-color:%2342A5F5'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='400' height='200' fill='url(%23g)'/%3E%3Ctext x='200' y='95' text-anchor='middle' fill='white' font-family='Arial' font-size='16' font-weight='bold'%3E📷 Photo Evidence%3C/text%3E%3Ctext x='200' y='120' text-anchor='middle' fill='rgba(255,255,255,0.7)' font-family='Arial' font-size='12'%3Eevidence_photo.jpg%3C/text%3E%3C/svg%3E" alt="Evidence">
+
+    <div style="background:var(--surface);border-radius:var(--radius);padding:16px;margin-bottom:16px;box-shadow:var(--shadow)">
+      <p style="font-size:12px;color:var(--blue);font-weight:700" id="admin-detail-id"></p>
+      <h3 style="font-size:16px;margin-top:4px" id="admin-detail-title"></h3>
+    </div>
+
+    <div class="detail-section">
+      <h4>Description</h4>
+      <p id="admin-detail-desc"></p>
+    </div>
+
+    <div class="detail-section">
+      <h4>Details</h4>
+      <div class="detail-info-grid">
+        <div class="detail-info-item">
+          <label>Category</label>
+          <span id="admin-detail-category"></span>
+        </div>
+        <div class="detail-info-item">
+          <label>Location</label>
+          <span id="admin-detail-block"></span>
+        </div>
+        <div class="detail-info-item">
+          <label>Date</label>
+          <span id="admin-detail-date"></span>
+        </div>
+        <div class="detail-info-item">
+          <label>Priority</label>
+          <span id="admin-detail-priority"></span>
+        </div>
+        <div class="detail-info-item">
+          <label>Anonymous</label>
+          <span id="admin-detail-anon"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="detail-section">
+      <h4>Update Status</h4>
+      <select id="admin-detail-status" class="select-input">
+        <option value="submitted">📩 Submitted</option>
+        <option value="review">🔍 Under Review</option>
+        <option value="action">🔧 Action Taken</option>
+        <option value="resolved">✅ Resolved</option>
+      </select>
+    </div>
+
+    <div class="detail-section">
+      <h4>Add Remarks</h4>
+      <textarea id="admin-remarks" class="remarks-input" placeholder="Add a note or update..."></textarea>
+    </div>
+
+    <div class="action-buttons">
+      <button class="btn btn-primary" onclick="updateComplaintStatus()">Update Status</button>
+      <button class="btn btn-success" onclick="markResolved()">✔ Resolve</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== STUDENT BOTTOM NAV ==================== -->
+<div id="student-nav" class="bottom-nav" style="display:none">
+  <div class="nav-item active" data-screen="student-dashboard" onclick="showScreen('student-dashboard');renderStudentDashboard()">
+    <span class="nav-icon">🏠</span>
+    <span>Home</span>
+  </div>
+  <div class="nav-item" data-screen="track-complaint" onclick="showScreen('track-complaint');renderTrackingList()">
+    <span class="nav-icon">📋</span>
+    <span>Track</span>
+  </div>
+  <div class="nav-item" data-screen="register-complaint" onclick="showScreen('register-complaint')">
+    <span class="nav-icon">📝</span>
+    <span>Report</span>
+  </div>
+  <div class="nav-item" data-screen="emergency" onclick="showScreen('emergency')">
+    <span class="nav-icon">🚨</span>
+    <span>Emergency</span>
+  </div>
+  <div class="nav-item" onclick="logout()">
+    <span class="nav-icon">🚪</span>
+    <span>Logout</span>
+  </div>
+</div>
+
+<!-- ==================== ADMIN BOTTOM NAV ==================== -->
+<div id="admin-nav" class="bottom-nav" style="display:none">
+  <div class="nav-item active" data-screen="admin-dashboard" onclick="showScreen('admin-dashboard');renderAdminDashboard()">
+    <span class="nav-icon">📊</span>
+    <span>Dashboard</span>
+  </div>
+  <div class="nav-item" data-screen="admin-dashboard" onclick="showScreen('admin-dashboard');renderAdminDashboard()">
+    <span class="nav-icon">📋</span>
+    <span>Complaints</span>
+  </div>
+  <div class="nav-item" onclick="logout()">
+    <span class="nav-icon">🚪</span>
+    <span>Logout</span>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
